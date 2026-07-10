@@ -20,12 +20,24 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    import json
+
+    def _make_serializable(obj):
+        if isinstance(obj, bytes):
+            return obj.decode(errors="replace")
+        if isinstance(obj, dict):
+            return {k: _make_serializable(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_make_serializable(i) for i in obj]
+        return obj
+
+    errors = _make_serializable(exc.errors())
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={
             "code": "VALIDATION_ERROR",
             "message": "Request validation failed",
-            "details": {"errors": exc.errors()},
+            "details": {"errors": errors},
         },
         headers={"X-Correlation-ID": _get_correlation_id(request)},
     )

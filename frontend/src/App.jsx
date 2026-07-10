@@ -8,6 +8,7 @@ import WorkerMonitor from './pages/WorkerMonitor';
 import QueueConfig from './pages/QueueConfig';
 import DLQView from './pages/DLQView';
 import MetricsDashboard from './pages/MetricsDashboard';
+import ScheduledJobsPage from './pages/ScheduledJobsPage';
 import { useAuth } from './hooks/useAuth';
 import { OrgProvider } from './context/OrgContext';
 
@@ -43,6 +44,7 @@ const App = () => {
         <Route path="/workers" element={<ProtectedRoute><WorkerMonitor /></ProtectedRoute>} />
         <Route path="/dlq" element={<ProtectedRoute><DLQView /></ProtectedRoute>} />
         <Route path="/metrics" element={<ProtectedRoute><MetricsDashboard /></ProtectedRoute>} />
+        <Route path="/scheduled-jobs" element={<ProtectedRoute><ScheduledJobsPage /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );

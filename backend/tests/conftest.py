@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from app.main import app
@@ -8,9 +8,10 @@ from app.database import Base, get_db
 from app.config import settings
 import uuid
 
-# Use in-memory SQLite for tests
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+# Use the real PostgreSQL test database (available inside Docker).
+# This avoids UUID type issues with SQLite.
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:postgres@postgres:5432/jobscheduler_test"
+engine = create_engine(SQLALCHEMY_DATABASE_URL)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @pytest.fixture(scope="session")

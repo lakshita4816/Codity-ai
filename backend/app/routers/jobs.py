@@ -75,3 +75,75 @@ def retry_job(
 ):
     get_org_membership(org_id, current_user, db)
     return JobService.retry_job(db, job_id, org_id)
+
+
+@router.get("/{job_id}/executions")
+def get_job_executions(
+    job_id: str,
+    org_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    get_org_membership(org_id, current_user, db)
+    JobService.get_job(db, job_id, org_id)  # authorization check
+    executions = JobService.get_job_executions(db, job_id)
+    return [
+        {
+            "id": str(e.id),
+            "job_id": str(e.job_id),
+            "worker_id": str(e.worker_id) if e.worker_id else None,
+            "attempt_number": e.attempt_number,
+            "status": e.status,
+            "started_at": e.started_at.isoformat() if e.started_at else None,
+            "completed_at": e.completed_at.isoformat() if e.completed_at else None,
+            "duration_ms": e.duration_ms,
+            "error_message": e.error_message,
+        }
+        for e in executions
+    ]
+
+
+@router.get("/{job_id}/logs")
+def get_job_logs(
+    job_id: str,
+    org_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    get_org_membership(org_id, current_user, db)
+    JobService.get_job(db, job_id, org_id)  # authorization check
+    logs = JobService.get_job_logs(db, job_id)
+    return [
+        {
+            "id": str(l.id),
+            "job_id": str(l.job_id),
+            "level": l.level,
+            "message": l.message,
+            "correlation_id": l.correlation_id,
+            "created_at": l.created_at.isoformat() if l.created_at else None,
+        }
+        for l in logs
+    ]
+
+
+@router.post("/batch", status_code=status.HTTP_201_CREATED)
+def submit_batch_jobs(
+    jobs: list[JobSubmit],
+    org_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Submit multiple jobs atomically. All jobs must belong to queues in the same org."""
+    get_org_membership(org_id, current_user, db)
+    if not jobs:
+        from fastapi import HTTPException as _HTTPException
+        raise _HTTPException(status_code=400, detail={"code": "BAD_REQUEST", "message": "Job list cannot be empty", "details": {}})
+    correlation_id = getattr(request.state, "correlation_id", "")
+    results = []
+    for job_data in jobs:
+        QueueService._get_queue_with_org_check(db, str(job_data.queue_id), org_id)
+        job, is_new = JobService.submit_job(db, job_data, correlation_id)
+        results.append({"id": str(job.id), "status": job.status, "is_new": is_new})
+    return {"submitted": len(results), "jobs": results}
+

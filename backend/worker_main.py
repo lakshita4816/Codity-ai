@@ -3,6 +3,7 @@ import signal
 import threading
 import sys
 import logging
+import socket
 
 from app.workers.worker_process import WorkerProcess
 from app.workers.scheduler import SchedulerProcess
@@ -15,7 +16,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 def main():
-    worker_name = os.getenv("WORKER_NAME", "worker-1")
+    base_name = os.getenv("WORKER_NAME", "worker").replace("-1", "")
+    hostname = socket.gethostname()
+    worker_name = f"{base_name}-{hostname}"
     concurrency = int(os.getenv("WORKER_CONCURRENCY", "4"))
     
     worker = WorkerProcess(name=worker_name, concurrency=concurrency)

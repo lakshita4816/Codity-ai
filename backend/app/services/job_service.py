@@ -220,21 +220,14 @@ class JobService:
             if not job_ids:
                 continue
 
-            db.execute(
-                text("""
-                    UPDATE jobs
-                    SET status = 'claimed',
-                        claimed_by = :worker_id,
-                        claimed_at = :now,
-                        lease_expires_at = :lease_expires
-                    WHERE id = ANY(:job_ids::uuid[])
-                """),
+            db.query(Job).filter(Job.id.in_(job_ids)).update(
                 {
-                    "worker_id": str(worker_id),
-                    "now": now,
-                    "lease_expires": lease_expires,
-                    "job_ids": [str(jid) for jid in job_ids],
+                    Job.status: JobStatus.claimed,
+                    Job.claimed_by: worker_id,
+                    Job.claimed_at: now,
+                    Job.lease_expires_at: lease_expires,
                 },
+                synchronize_session=False,
             )
 
             claimed = db.query(Job).filter(Job.id.in_(job_ids)).all()
