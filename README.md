@@ -1,7 +1,7 @@
 # Distributed Job Scheduler
 
-**Author:** Amit Chauhan  
-**Registration No.:** RA2311004010332 
+**Author:** Lakshita 
+**Registration No.:** RA2311004010354
 **Branch:** ECE  
 **Institution:** SRM Institute of Science and Technology, Kattankulathur  
 
